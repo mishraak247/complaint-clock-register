@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complaint Clock Register — exact grievance deadlines</title>
+<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.55;background:#0f172a;color:#e2e8f0}h1{font-size:1.6rem}label{display:block;margin:.8rem 0 .2rem}input,select,textarea{width:100%;padding:.55rem;border-radius:.5rem;border:1px solid #475569;background:#1e293b;color:#e2e8f0}button{margin-top:1rem;padding:.6rem 1.2rem;border:0;border-radius:.5rem;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer}:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.card{background:#1e293b;border-radius:.8rem;padding:1rem;margin-top:1rem}.stamp{font-weight:800;letter-spacing:.05em}.BREACHED{color:#f87171}.AT_RISK{color:#fbbf24}.OPEN{color:#38bdf8}pre{white-space:pre-wrap;background:#0b1220;padding:1rem;border-radius:.6rem}@media(prefers-reduced-motion:reduce){*{transition:none!important}}</style></head>
+<body><h1>Complaint Clock Register</h1>
+<p>Every complaint clock, exact to the hour — acknowledge in 48 hours, send the recorded copy (from 1 Jan 2027), resolve in <strong>one calendar month</strong> in your timezone. Runs entirely in your browser; nothing is uploaded.</p>
+<label for="ticket">Ticket</label><input id="ticket" value="CMP-102">
+<label for="received">Received (local time)</label><input id="received" type="datetime-local" value="2027-01-31T11:00">
+<label for="regime">Regime</label><select id="regime"><option value="india-ecommerce">India e-commerce — Rule 4(5)</option><option value="gdpr-dsar">GDPR data-subject request — Art. 12(3)</option></select>
+<label for="locale">Letter language</label><select id="locale"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select>
+<label for="complaint">Complaint exactly as recorded</label><textarea id="complaint" rows="3">Order arrived broken. Refund please.</textarea>
+<button id="go">Compute clocks + letter</button>
+<div class="card" aria-live="polite" id="out"></div>
+<p><small>Workflow aid, not legal advice. MIT · EN/HI/MR · <a href="https://github.com/mishraak247/complaint-clock-register" style="color:#f59e0b">Source on GitHub</a></small></p>
+<script type="module">
+import { assessComplaint } from "./src/core.mjs";
+import { acknowledgementLetter, formatInZone } from "./src/letter.mjs";
+const $=(id)=>document.getElementById(id);
+function run(){
+  const input={ticket:$("ticket").value,receivedAt:new Date($("received").value).toISOString(),complaintText:$("complaint").value};
+  const opts={regime:$("regime").value,locale:$("locale").value};
+  const a=assessComplaint(input,opts);
+  const letter=acknowledgementLetter(input,opts);
+  $("out").innerHTML=`<p class="stamp ${a.status}">${a.status.replaceAll("_"," ")}</p>`+
+    a.clocks.map(c=>`<p>${c.name}: <strong>${formatInZone(c.due,a.timeZone,opts.locale)}</strong> (${a.timeZone}) — ${c.status.replaceAll("_"," ")}</p>`).join("")+
+    (a.copyRequired?"":"<p>Recorded copy not required for this receipt date.</p>")+
+    `<p>Resolution window: ${a.resolveWindowDays} days (one calendar month, not 30 days).</p><pre></pre>`;
+  $("out").querySelector("pre").textContent=letter.subject+"\n\n"+letter.body;
+}
+$("go").addEventListener("click",run);run();
+</script></body></html>
